@@ -15,10 +15,10 @@ How to upgrade the components baked into this image. Two categories:
 |------------------------------|------------------------------------------------------------------------------------------------------------------|----------------------------|
 | GitHub Actions runner        | `GH_RUNNER_VERSION` in [`Dockerfile`](Dockerfile)                                                                | `2.338.2`                  |
 | git-lfs                      | `GIT_LFS_VERSION` in [`Dockerfile`](Dockerfile) (`gitlfs` stage)                                                 | `3.8.1`                    |
-| git-lfs `x/net` / `x/crypto` | `GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` in [`Dockerfile`](Dockerfile) (`gitlfs` stage)                        | `v0.60.0` / `v0.57.0`      |
-| helm                         | `HELM_VERSION` in [`Dockerfile`](Dockerfile)                                                                     | `3.22.1`                   |
+| git-lfs forced Go modules    | `GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` / `GO_KLAUSPOST_COMPRESS_VERSION` in [`Dockerfile`](Dockerfile) (`gitlfs` stage) | `v0.64.0` / `v0.60.0` / `v1.20.5` |
+| helm                         | `HELM_VERSION` in [`Dockerfile`](Dockerfile)                                                                     | `3.22.2`                   |
 | Node.js (major)              | `NODE_MAJOR` in [`Dockerfile`](Dockerfile) (NodeSource repo)                                                     | `24` (LTS)                 |
-| kubectl (minor)              | `KUBECTL_MINOR_VERSION` in [`Dockerfile`](Dockerfile)                                                            | `1.35`                     |
+| kubectl (minor)              | `KUBECTL_MINOR_VERSION` in [`Dockerfile`](Dockerfile)                                                            | `1.36`                     |
 | Ubuntu base                  | `FROM ubuntu:noble` in [`Dockerfile`](Dockerfile)                                                                | `noble` (24.04 LTS)        |
 | Go toolchain (git-lfs build) | `FROM golang:1` in [`Dockerfile`](Dockerfile) (`gitlfs` stage)                                                   | `golang:1` (latest stable) |
 | CI action versions           | `uses:` lines in [`.github/workflows/build.yml`](.github/workflows/build.yml)                                    | `@v4`/`@v7`                |
@@ -55,8 +55,9 @@ curl -fsSL https://api.github.com/repos/git-lfs/git-lfs/releases/latest | jq -r 
 
 Update `ARG GIT_LFS_VERSION="…"` in the `gitlfs` stage of [`Dockerfile`](Dockerfile).
 
-The `gitlfs` stage also force-upgrades `golang.org/x/net` and
-`golang.org/x/crypto` (`GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION`) because the
+The `gitlfs` stage also force-upgrades `golang.org/x/net`, `golang.org/x/crypto`
+and `github.com/klauspost/compress` (`GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` /
+`GO_KLAUSPOST_COMPRESS_VERSION`) because the
 git-lfs source tag still pins versions carrying the 2026 `x/net`/`x/crypto`
 critical batch (`GO-2026-5005..5026`). When a git-lfs release ships go.mod deps
 at or above these, the `go get` is a harmless no-op; bump the pins if a newer
@@ -88,11 +89,18 @@ to the newest patch.
 ### kubectl and the `.grype.yaml` ignore
 
 kubectl is installed from the kubernetes apt repo at the `KUBECTL_MINOR_VERSION`
-minor line (auto-refreshed to the newest patch on rebuild). Its only Critical,
-`GO-2026-5026` (`x/net/idna`), has no remediation path — no k8s release ships
-`x/net` ≥ `v0.55.0` yet — so it is ignored in [`.grype.yaml`](.grype.yaml).
-**Re-audit that ignore on every rebuild:** once a kubernetes release bundles the
-fixed `x/net`, bump `KUBECTL_MINOR_VERSION` and delete the ignore rule.
+minor line (auto-refreshed to the newest patch on rebuild). kubectl vendors
+`golang.org/x/net`, so `x/net` advisories (e.g. `GO-2026-5026`, `GO-2026-6612`)
+recur here. Before bumping the minor, confirm the candidate release's `go.mod`
+pins a fixed `x/net`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/kubernetes/kubernetes/v1.36.8/go.mod | grep 'golang.org/x/net '
+```
+
+If no k8s release carries the fix yet, add a location-scoped
+(`/usr/bin/kubectl`) ignore in [`.grype.yaml`](.grype.yaml) and drop it once
+one does.
 
 ### Go toolchain (for the git-lfs build)
 
