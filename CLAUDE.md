@@ -67,10 +67,10 @@ The `ubuntu:noble` final stage:
 |----------------------------------------------------------|-----------------------------------|------------------------------------------------------------------|
 | `gosu` → `setpriv` shim                                  | `scripts/gosu` + Dockerfile       | CVE-2024-24790, CVE-2025-22871, GO-2024-2887, GO-2025-3563       |
 | Docker daemon opt-in (`INSTALL_DOCKER_DAEMON=false`)     | `scripts/install-tools.sh`        | containerd/grpc CVE surface (see README "Docker-in-Docker")      |
-| git-lfs source build + forced `x/net`/`x/crypto` bump    | `gitlfs` stage                    | CVE-2025-68121, CVE-2026-27143, GO-2026-4337, GO-2026-5005..5026 |
+| git-lfs source build + forced `x/net`/`x/crypto`/`klauspost/compress` bump | `gitlfs` stage  | CVE-2025-68121, CVE-2026-27143, GO-2026-4337, GO-2026-5005..5026, GO-2026-6612, GO-2026-6860, GO-2026-6865 |
 | helm from `get.helm.sh` release (not buildkite apt)      | `install-tools.sh` `install_helm` | GO-2026-5005..5026 (`x/net`/`x/crypto` in helm)                  |
 | Node.js from NodeSource (not Ubuntu apt `npm`)           | `install-tools.sh` `install_node` | CVE-2026-33937 (handlebars), CVE-2023-45133 (@babel/traverse)    |
-| kubectl `GO-2026-5026` ignored (no upstream fix yet)     | `.grype.yaml`                     | — (tracked residual; re-audit on kubectl bump)                   |
+| Unfixable upstream Criticals ignored, location-scoped    | `.grype.yaml`                     | — (tracked residuals; each has a README row + `TODO.md` item)    |
 | Container tools opt-in (`INSTALL_CONTAINER_TOOLS=false`) | `scripts/install-tools.sh`        | stale-Go Ubuntu-universe binaries                                |
 
 ### gosu shim
@@ -140,9 +140,9 @@ version/tag source of truth — they can't drift out of sync. Per leg:
    The `dind` leg suffixes every tag with `-dind`.
 2. Build amd64 + load locally (scan requires a local image; `--load` is incompatible with multi-arch).
 3. grype scan with `severity-cutoff: critical` and `only-fixed: true` — only fails the build for fixable Criticals. `anchore/scan-action` auto-reads
-   `.grype.yaml` at the repo root for ignore rules (currently the kubectl `GO-2026-5026` residual); each ignore is tracked in the README "CVEs left unfixed"
-   table and must be re-audited on version bumps. As of the last local scan, `INSTALL_DOCKER_DAEMON=true` adds no new fixable Criticals — only High-severity
-   residuals (already tracked in the README table).
+   `.grype.yaml` at the repo root for ignore rules (runner-bundled node20/npm, crane stdlib, `-dind` containerd/runc `x/net`); each ignore is tracked in the README "CVEs left unfixed"
+   table and must be re-audited on version bumps. `INSTALL_DOCKER_DAEMON=true` adds the `containerd.io` `x/net` Criticals (ignored, location-scoped) plus High-severity
+   residuals (all tracked in the README table).
 4. Upload SARIF to GitHub Security tab, tagged with a `dind-<bool>` category so the two legs' uploads don't overwrite each other.
 5. Push multi-arch (`linux/amd64,linux/arm64`) with tags `<ver>-ubuntu-noble[-dind]`, `ubuntu-noble[-dind]`, and
    `<ver>-ubuntu-noble[-dind]-<short-sha>`.
@@ -174,6 +174,6 @@ auto-refreshed components.
 
 ## Tracking / re-audit
 
-`TODO.md` is the checklist of temporary hardening workarounds and outstanding verification (e.g. the kubectl `GO-2026-5026` `.grype.yaml` ignore, the git-lfs
-forced `x/net`/`x/crypto` bump, the unrun full build+scan). **Walk it on every version bump and scheduled rebuild**, and keep it in sync: every `.grype.yaml`
+`TODO.md` is the checklist of temporary hardening workarounds and outstanding verification (e.g. the `.grype.yaml` ignores, the git-lfs
+forced `x/net`/`x/crypto`/`klauspost/compress` bump, the unrun full build+scan). **Walk it on every version bump and scheduled rebuild**, and keep it in sync: every `.grype.yaml`
 ignore must have both a README "CVEs left unfixed" row and an open `TODO.md` item; delete an item once its workaround is no longer needed.

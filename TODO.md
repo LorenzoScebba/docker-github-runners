@@ -8,16 +8,18 @@ longer needed.
 
 ## Open — re-audit and remove when upstream catches up
 
-- [ ] **git-lfs forced `x/net`/`x/crypto` bump (`gitlfs` stage in [`Dockerfile`](Dockerfile)).**
-  `GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` are force-`go get`'d because the
-  git-lfs source tag still pins the vulnerable versions. Once a git-lfs release
-  pins `x/net >= v0.60.0` / `x/crypto >= v0.57.0` natively (pins raised
-  2026-11-03 for `GO-2026-6612`; git-lfs `v3.8.1` itself pins `x/net v0.57.0`), the `go get` becomes
-  a no-op and can be removed (revert to a plain build). Bump the pins instead if
-  a newer advisory raises the fixed floor. **Check:** compare the pins against
-  the git-lfs tag's `go.mod`.
+- [ ] **git-lfs forced `x/net`/`x/crypto`/`klauspost/compress` bump (`gitlfs` stage in [`Dockerfile`](Dockerfile)).**
+  `GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` / `GO_KLAUSPOST_COMPRESS_VERSION`
+  are force-`go get`'d because the git-lfs source tag still pins vulnerable
+  versions. Pins raised 2026-12-09 to `x/net v0.64.0` (`GO-2026-6612`,
+  `GO-2026-6860`), `x/crypto v0.60.0`, and `klauspost/compress v1.20.5`
+  (`GO-2026-6865`, new pin); git-lfs `v3.8.1` itself pins `x/net v0.57.0` /
+  `klauspost/compress v1.19.1`. Once a git-lfs release pins fixed versions
+  natively, the `go get` becomes a no-op and can be removed (revert to a plain
+  build). Bump the pins instead if a newer advisory raises the fixed floor.
+  **Check:** compare the pins against the git-lfs tag's `go.mod`.
 
-- [ ] **helm release floor (`HELM_VERSION` in [`Dockerfile`](Dockerfile), default `3.22.1`).**
+- [ ] **helm release floor (`HELM_VERSION` in [`Dockerfile`](Dockerfile), default `3.22.2`).**
   Pulled from `get.helm.sh` because the buildkite apt repo lags. Staying on
   helm 3.x by choice (avoids helm 4 breaking changes). On bump, confirm the new
   version's `go.mod` still has `x/net >= v0.60.0` (`GO-2026-6612`) /
@@ -30,25 +32,25 @@ longer needed.
   externals move past npm 10.8.2 (pinned to `tar ^6.2.1`, no patched 6.x
   release exists).
 
-- [ ] **Prebuilt-binary Criticals with no upstream fix yet (2026-11-03) — all
+- [ ] **Prebuilt-binary Criticals with no upstream fix yet (2026-12-09) — all
   ignored in [`.grype.yaml`](.grype.yaml), location-scoped per binary.** Every
   affected tool was already on its latest release when checked. Drop each rule
   (and its README row) once the named upstream ships the fix:
-  - `GO-2026-6612` (`x/net` < `v0.60.0`): **kubectl** (1.35.10 → `v0.56.0`; no
-    k8s release incl. `v1.37.2` pins `>= v0.60.0` — bump `KUBECTL_MINOR_VERSION`
-    once one does), **docker-buildx** 0.38.1 and **yq** v4.54.1 (`v0.59.0`),
-    and in the `-dind` image **containerd/ctr/containerd-shim-runc-v2** 2.4.2
-    (`v0.58.0`) and **runc** 1.5.2 (`v0.55.0`).
-    **Check:** `curl -fsSL https://raw.githubusercontent.com/<org>/<repo>/<tag>/go.mod | grep 'golang.org/x/net '`
+  - `GO-2026-6612` (`x/net` < `v0.60.0`), `-dind` image only:
+    **containerd/ctr/containerd-shim-runc-v2** (`v0.58.0`) and **runc**
+    (`v0.55.0`) from `containerd.io` 2.4.2 — still the newest package in
+    Docker's noble apt repo (upstream containerd v2.4.3 / runc v1.6.0 exist but
+    aren't packaged yet).
+    **Check:** `apt-cache policy containerd.io` inside the `-dind` image, then rescan.
   - Go stdlib `CVE-2026-78663` / `GO-2026-6604` / `GO-2026-6612` (fixed in
-    go`1.26.9`/`1.27.2`): **crane** v0.22.1 (go1.26.6) and **yq** v4.54.1
-    (go1.27.1). (Replaces the earlier crane-only `GO-2026-4337` /
-    `CVE-2025-68121` / `CVE-2026-27143` ignores, cleared by crane v0.22.1.)
+    go`1.26.9`/`1.27.2`): **crane** v0.22.1 (go1.26.6).
     **Check:** `grype <img> -o json | jq -r '.matches[] | select(.artifact.name=="stdlib") | .artifact.version + " " + .artifact.locations[0].path' | sort -u`
   - `CVE-2026-111497`: node 20.20.2 in the **actions/runner** tarball's
     `externals/node20` (runner 2.338.2). Clears on a runner release that bumps it.
-  - `CVE-2026-115557`: python 3.14.8 bundled in **aws-cli** 2.39.3 (fixed in
-    3.14.10). Clears once aws-cli rebundles.
+  - `GHSA-ghv9-86vm-4v8m` / `CVE-2026-137199` (new 2026-12-09): cross-spawn
+    7.0.3 in the **actions/runner** node20 externals' npm 10.8.2. Windows-only
+    batch-file injection, not reachable on Linux. Clears on a runner release
+    that refreshes node20's npm (or drops node20).
 
 ## Verification still owed
 
@@ -130,6 +132,14 @@ longer needed.
   2026-11-03.** kubectl 1.35.10 now ships `x/net v0.56.0` (>= the `v0.55.0`
   fix) and aws-cli 2.39.3 bundles python 3.14.8 (past `CVE-2026-6100`,
   `CVE-2026-3298`, `CVE-2026-4786`). The kubectl `.grype.yaml` ignore and both
+  README rows were removed; confirmed absent from a fresh local scan of both
+  image variants.
+
+- [x] **kubectl, docker-buildx, yq and aws-cli Criticals cleared 2026-12-09.**
+  `KUBECTL_MINOR_VERSION` bumped `1.35` → `1.36` (k8s `v1.36.8` pins
+  `x/net v0.62.0`; `1.35.12` still pins `v0.56.0`); docker-buildx 0.39.1 and
+  yq v4.54.3 (go1.27.3) now ship `x/net v0.62.0`; aws-cli 2.43.5 bundles python
+  3.14.10 (past `CVE-2026-115557`). The corresponding `.grype.yaml` ignores and
   README rows were removed; confirmed absent from a fresh local scan of both
   image variants.
 

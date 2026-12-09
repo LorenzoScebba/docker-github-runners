@@ -12,15 +12,19 @@
 # Runs native on the build host and cross-compiles to the target arch (pure
 # Go, CGO off) — no QEMU.
 #
-# We also force-upgrade golang.org/x/net and golang.org/x/crypto: git-lfs
-# release tags lag on these. v3.8.1's go.mod pins x/net v0.57.0, which still
-# carries GO-2026-6612 (fixed in v0.60.0); earlier tags carried the 2026
-# GO-2026-5005..5026 batch. So we `go get` the fixed versions before building.
+# We also force-upgrade golang.org/x/net, golang.org/x/crypto and
+# github.com/klauspost/compress: git-lfs release tags lag on these. v3.8.1's
+# go.mod pins x/net v0.57.0, which carries GO-2026-6612 (Critical, fixed in
+# v0.60.0) and GO-2026-6860 (High, fixed in v0.62.0), and klauspost/compress
+# v1.19.1 (GO-2026-6865, High, fixed in v1.20.2); earlier tags carried the
+# 2026 GO-2026-5005..5026 batch. So we `go get` the fixed versions before
+# building.
 # ---------------------------------------------------------------------------
 FROM --platform=$BUILDPLATFORM golang:1 AS gitlfs
 ARG GIT_LFS_VERSION="3.8.1"
-ARG GO_X_NET_VERSION="v0.60.0"
-ARG GO_X_CRYPTO_VERSION="v0.57.0"
+ARG GO_X_NET_VERSION="v0.64.0"
+ARG GO_X_CRYPTO_VERSION="v0.60.0"
+ARG GO_KLAUSPOST_COMPRESS_VERSION="v1.20.5"
 ARG TARGETOS
 ARG TARGETARCH
 ENV CGO_ENABLED=0
@@ -28,6 +32,7 @@ RUN git clone --depth 1 --branch "v${GIT_LFS_VERSION}" \
       https://github.com/git-lfs/git-lfs.git /src
 WORKDIR /src
 RUN go get "golang.org/x/net@${GO_X_NET_VERSION}" "golang.org/x/crypto@${GO_X_CRYPTO_VERSION}" \
+      "github.com/klauspost/compress@${GO_KLAUSPOST_COMPRESS_VERSION}" \
   && go mod tidy
 RUN mkdir -p /out \
   && GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -o /out/git-lfs .
@@ -63,12 +68,12 @@ ARG TARGETARCH
 ARG INSTALL_DOCKER_DAEMON="false"
 ARG INSTALL_CONTAINER_TOOLS="false"
 ARG INSTALL_POWERSHELL="true"
-ARG KUBECTL_MINOR_VERSION="1.35"
+ARG KUBECTL_MINOR_VERSION="1.36"
 # helm is pulled from the official get.helm.sh release (the buildkite apt repo
 # lags and ships a helm built against the vulnerable x/net/x/crypto). 3.21.2 is
 # the first helm 3.x with the fixed deps. Node.js comes from NodeSource — the
 # Ubuntu apt npm drags in a stale Debian node-* tree (handlebars/babel CVEs).
-ARG HELM_VERSION="3.22.1"
+ARG HELM_VERSION="3.22.2"
 ARG NODE_MAJOR="24"
 
 ARG RUNNER_UID="1001"
