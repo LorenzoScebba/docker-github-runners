@@ -55,7 +55,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Runner version and identity. Bumping GH_RUNNER_VERSION also refreshes the
 # npm deps bundled under /actions-runner/externals (fix #4).
-ARG GH_RUNNER_VERSION="2.338.2"
+ARG GH_RUNNER_VERSION="2.339.0"
 ARG TARGETPLATFORM
 ARG TARGETARCH
 
@@ -74,7 +74,7 @@ ARG KUBECTL_MINOR_VERSION="1.36"
 # the first helm 3.x with the fixed deps. Node.js comes from NodeSource — the
 # Ubuntu apt npm drags in a stale Debian node-* tree (handlebars/babel CVEs).
 ARG HELM_VERSION="3.22.2"
-ARG NODE_MAJOR="24"
+ARG NODE_MAJOR="26"
 
 ARG RUNNER_UID="1001"
 ARG RUNNER_GID="121"

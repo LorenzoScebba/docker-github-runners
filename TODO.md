@@ -11,7 +11,7 @@ longer needed.
 - [ ] **git-lfs forced `x/net`/`x/crypto`/`klauspost/compress` bump (`gitlfs` stage in [`Dockerfile`](Dockerfile)).**
   `GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` / `GO_KLAUSPOST_COMPRESS_VERSION`
   are force-`go get`'d because the git-lfs source tag still pins vulnerable
-  versions. Pins raised 2026-12-09 to `x/net v0.64.0` (`GO-2026-6612`,
+  versions (re-checked 2026-12-14: git-lfs `v3.8.1` is still the latest tag). Pins raised 2026-12-09 to `x/net v0.64.0` (`GO-2026-6612`,
   `GO-2026-6860`), `x/crypto v0.60.0`, and `klauspost/compress v1.20.5`
   (`GO-2026-6865`, new pin); git-lfs `v3.8.1` itself pins `x/net v0.57.0` /
   `klauspost/compress v1.19.1`. Once a git-lfs release pins fixed versions
@@ -25,32 +25,17 @@ longer needed.
   version's `go.mod` still has `x/net >= v0.60.0` (`GO-2026-6612`) /
   `x/crypto >= v0.57.0`.
 
-- [ ] **`GHSA-23hp-3jrh-7fpw` (Critical, node-tar Gzip Bomb DoS) — ignored in
-  [`.grype.yaml`](.grype.yaml) as an accepted risk, not a remediation gap.**
-  Re-audit if this fleet's runners are ever exposed to untrusted
-  contributors/forks, or drop the ignore once `actions/runner`'s node20
-  externals move past npm 10.8.2 (pinned to `tar ^6.2.1`, no patched 6.x
-  release exists).
-
-- [ ] **Prebuilt-binary Criticals with no upstream fix yet (2026-12-09) — all
+- [ ] **Prebuilt-binary Criticals with no upstream fix yet (re-checked 2026-12-14) — all
   ignored in [`.grype.yaml`](.grype.yaml), location-scoped per binary.** Every
   affected tool was already on its latest release when checked. Drop each rule
   (and its README row) once the named upstream ships the fix:
-  - `GO-2026-6612` (`x/net` < `v0.60.0`), `-dind` image only:
-    **containerd/ctr/containerd-shim-runc-v2** (`v0.58.0`) and **runc**
-    (`v0.55.0`) from `containerd.io` 2.4.2 — still the newest package in
-    Docker's noble apt repo (upstream containerd v2.4.3 / runc v1.6.0 exist but
-    aren't packaged yet).
+  - `GO-2026-6612` (`x/net` < `v0.60.0`), `-dind` image only: **runc** 1.5.3
+    (`v0.55.0`) from `containerd.io` 2.4.3 — still the newest package in
+    Docker's noble apt repo (upstream runc v1.6.0 exists but isn't packaged yet).
     **Check:** `apt-cache policy containerd.io` inside the `-dind` image, then rescan.
   - Go stdlib `CVE-2026-78663` / `GO-2026-6604` / `GO-2026-6612` (fixed in
     go`1.26.9`/`1.27.2`): **crane** v0.22.1 (go1.26.6).
     **Check:** `grype <img> -o json | jq -r '.matches[] | select(.artifact.name=="stdlib") | .artifact.version + " " + .artifact.locations[0].path' | sort -u`
-  - `CVE-2026-111497`: node 20.20.2 in the **actions/runner** tarball's
-    `externals/node20` (runner 2.338.2). Clears on a runner release that bumps it.
-  - `GHSA-ghv9-86vm-4v8m` / `CVE-2026-137199` (new 2026-12-09): cross-spawn
-    7.0.3 in the **actions/runner** node20 externals' npm 10.8.2. Windows-only
-    batch-file injection, not reachable on Linux. Clears on a runner release
-    that refreshes node20's npm (or drops node20).
 
 ## Verification still owed
 
@@ -142,6 +127,16 @@ longer needed.
   3.14.10 (past `CVE-2026-115557`). The corresponding `.grype.yaml` ignores and
   README rows were removed; confirmed absent from a fresh local scan of both
   image variants.
+
+- [x] **runner node20 externals and `containerd.io` Criticals cleared 2026-12-14.**
+  `GH_RUNNER_VERSION` bumped `2.338.2` → `2.339.0`, which removes the bundled
+  `externals/node20` entirely — clearing `CVE-2026-111497` (node 20.20.2),
+  `GHSA-ghv9-86vm-4v8m` (cross-spawn 7.0.3) and the accepted-risk
+  `GHSA-23hp-3jrh-7fpw` (tar 6.2.1). `containerd.io` 2.4.3 now ships
+  `containerd`/`ctr`/`containerd-shim-runc-v2` with `x/net v0.60.0`, clearing
+  their `GO-2026-6612` rules (runc's remains). `NODE_MAJOR` bumped `24` → `26`
+  (new LTS). The corresponding `.grype.yaml` ignores and README rows were
+  removed; confirmed absent from a fresh local scan of both image variants.
 
 ## Notes
 
