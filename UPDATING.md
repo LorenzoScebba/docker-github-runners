@@ -13,11 +13,11 @@ How to upgrade the components baked into this image. Two categories:
 
 | Component                    | Where                                                                                                            | Default                    |
 |------------------------------|------------------------------------------------------------------------------------------------------------------|----------------------------|
-| GitHub Actions runner        | `GH_RUNNER_VERSION` in [`Dockerfile`](Dockerfile)                                                                | `2.338.2`                  |
+| GitHub Actions runner        | `GH_RUNNER_VERSION` in [`Dockerfile`](Dockerfile)                                                                | `2.339.0`                  |
 | git-lfs                      | `GIT_LFS_VERSION` in [`Dockerfile`](Dockerfile) (`gitlfs` stage)                                                 | `3.8.1`                    |
 | git-lfs forced Go modules    | `GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` / `GO_KLAUSPOST_COMPRESS_VERSION` in [`Dockerfile`](Dockerfile) (`gitlfs` stage) | `v0.64.0` / `v0.60.0` / `v1.20.5` |
 | helm                         | `HELM_VERSION` in [`Dockerfile`](Dockerfile)                                                                     | `3.22.2`                   |
-| Node.js (major)              | `NODE_MAJOR` in [`Dockerfile`](Dockerfile) (NodeSource repo)                                                     | `24` (LTS)                 |
+| Node.js (major)              | `NODE_MAJOR` in [`Dockerfile`](Dockerfile) (NodeSource repo)                                                     | `26` (LTS)                 |
 | kubectl (minor)              | `KUBECTL_MINOR_VERSION` in [`Dockerfile`](Dockerfile)                                                            | `1.36`                     |
 | Ubuntu base                  | `FROM ubuntu:noble` in [`Dockerfile`](Dockerfile)                                                                | `noble` (24.04 LTS)        |
 | Go toolchain (git-lfs build) | `FROM golang:1` in [`Dockerfile`](Dockerfile) (`gitlfs` stage)                                                   | `golang:1` (latest stable) |
@@ -83,7 +83,7 @@ the `GO-2026-5005..5026` fix is `3.21.2`.
 Node.js + npm come from the NodeSource apt repo, **not** Ubuntu's apt `npm`
 (which drags in a stale Debian node-* tree — `handlebars` / `node-babel7` — that
 carries critical CVEs). `NODE_MAJOR` in [`Dockerfile`](Dockerfile) selects the
-Node major line (default `24` LTS); within that major a rebuild auto-refreshes
+Node major line (default `26` LTS); within that major a rebuild auto-refreshes
 to the newest patch.
 
 ### kubectl and the `.grype.yaml` ignore

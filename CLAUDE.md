@@ -140,7 +140,7 @@ version/tag source of truth — they can't drift out of sync. Per leg:
    The `dind` leg suffixes every tag with `-dind`.
 2. Build amd64 + load locally (scan requires a local image; `--load` is incompatible with multi-arch).
 3. grype scan with `severity-cutoff: critical` and `only-fixed: true` — only fails the build for fixable Criticals. `anchore/scan-action` auto-reads
-   `.grype.yaml` at the repo root for ignore rules (runner-bundled node20/npm, crane stdlib, `-dind` containerd/runc `x/net`); each ignore is tracked in the README "CVEs left unfixed"
+   `.grype.yaml` at the repo root for ignore rules (crane stdlib, `-dind` runc `x/net`); each ignore is tracked in the README "CVEs left unfixed"
    table and must be re-audited on version bumps. `INSTALL_DOCKER_DAEMON=true` adds the `containerd.io` `x/net` Criticals (ignored, location-scoped) plus High-severity
    residuals (all tracked in the README table).
 4. Upload SARIF to GitHub Security tab, tagged with a `dind-<bool>` category so the two legs' uploads don't overwrite each other.

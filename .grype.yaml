@@ -5,46 +5,11 @@
 # finding that cannot be remediated yet and is tracked in the README
 # "CVEs left unfixed" table. Re-audit on every version bump (see UPDATING.md).
 ignore:
-  # node-tar Gzip Bomb decompression DoS (GHSA-23hp-3jrh-7fpw / CVE-2026-59873, Critical,
-  # fixed in tar@7.5.19). Bundled in the actions/runner tarball's node20 externals (npm
-  # 10.8.2 -> tar 6.2.1); NodeSource's system npm and the node24 externals now ship tar
-  # 7.5.22. Accepted risk, not a remediation-path gap: this is a DoS-only finding (disk
-  # exhaustion via a crafted archive) that only triggers by extracting an
-  # already-malicious/compromised npm package during `npm install` — a scenario that
-  # already implies arbitrary code execution far worse than a full disk. This fleet's
-  # runners are used by trusted users only. Re-audit if that trust model ever changes (e.g.
-  # untrusted-contributor / fork workflows), or drop this once actions/runner's node20
-  # externals move past npm 10.8.2 (pinned to tar ^6.2.1, no patched 6.x release exists).
-  - vulnerability: GHSA-23hp-3jrh-7fpw
-    package:
-      name: tar
-
-  # cross-spawn 7.0.3 (GHSA-ghv9-86vm-4v8m / CVE-2026-137199, Critical, fixed in 7.1.0):
-  # command injection when spawning batch files on *Windows* only — not reachable on this
-  # Linux image. Bundled in npm 10.8.2 inside the actions/runner tarball's node20
-  # externals; 2.338.2 (latest as of 2026-12-09) still ships it. Not ours to patch.
-  # Location-scoped so a vulnerable cross-spawn anywhere else is still caught. Drop once
-  # an actions/runner release ships node20 with npm >= a fixed cross-spawn (or drops node20).
-  - vulnerability: GHSA-ghv9-86vm-4v8m
-    package:
-      name: cross-spawn
-      location: "/actions-runner/externals/node20/lib/node_modules/npm/node_modules/cross-spawn/package.json"
-
-  # node 20.20.2 (CVE-2026-111497, Critical) bundled in the actions/runner tarball's
-  # node20 externals. Not ours to patch — the externals ship pinned inside the runner
-  # release, and 2.338.2 (latest as of 2026-12-09) still ships node 20.20.2. Our own
-  # system node (NodeSource, NODE_MAJOR=24) is already on a fixed 24.24.x. Drop once an
-  # actions/runner release bundles node20 >= a fixed version (or drops node20 entirely).
-  - vulnerability: CVE-2026-111497
-    package:
-      name: node
-      location: "/actions-runner/externals/node20/bin/node"
-
   # Go stdlib CVE-2026-78663 / GO-2026-6604 / GO-2026-6612 (Critical, fixed in go1.26.9 /
   # go1.27.2) embedded in crane v0.22.1 (go1.26.6), fetched from `releases/latest` —
-  # still the newest go-containerregistry tag as of 2026-12-09. Location-scoped so a
+  # still the newest go-containerregistry tag as of 2026-12-14. Location-scoped so a
   # stdlib regression in something we build ourselves (git-lfs) is never masked. Drop
-  # once upstream cuts a release built with a fixed Go. (yq cleared by v4.54.3 / go1.27.3.)
+  # once upstream cuts a release built with a fixed Go.
   - vulnerability: CVE-2026-78663
     package:
       name: stdlib
@@ -58,24 +23,12 @@ ignore:
       name: stdlib
       location: "/usr/local/bin/crane"
 
-  # golang.org/x/net GO-2026-6612 (Critical, fixed in v0.60.0) vendored into binaries
-  # that only exist in the -dind (INSTALL_DOCKER_DAEMON=true) image: containerd.io 2.4.2 —
-  # containerd/ctr/shim (v0.58.0) and runc (v0.55.0). 2.4.2 is still the newest
-  # containerd.io in Docker's noble apt repo as of 2026-12-09. Location-scoped per binary.
-  # Drop each once a containerd.io package ships x/net >= v0.60.0.
-  # (kubectl cleared by the 1.36 bump; docker-buildx 0.39.1 / yq v4.54.3 now pin v0.62.0.)
-  - vulnerability: GO-2026-6612
-    package:
-      name: golang.org/x/net
-      location: "/usr/bin/containerd"
-  - vulnerability: GO-2026-6612
-    package:
-      name: golang.org/x/net
-      location: "/usr/bin/containerd-shim-runc-v2"
-  - vulnerability: GO-2026-6612
-    package:
-      name: golang.org/x/net
-      location: "/usr/bin/ctr"
+  # golang.org/x/net GO-2026-6612 (Critical, fixed in v0.60.0) vendored into runc 1.5.3
+  # (x/net v0.55.0), which only exists in the -dind (INSTALL_DOCKER_DAEMON=true) image via
+  # containerd.io 2.4.3 — still the newest containerd.io in Docker's noble apt repo as of
+  # 2026-12-14 (upstream runc v1.6.0 exists but isn't packaged yet). Location-scoped.
+  # Drop once a containerd.io package ships a runc built with x/net >= v0.60.0.
+  # (containerd/ctr/containerd-shim-runc-v2 cleared by containerd.io 2.4.3 -> x/net v0.60.0.)
   - vulnerability: GO-2026-6612
     package:
       name: golang.org/x/net
