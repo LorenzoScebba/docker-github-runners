@@ -11,7 +11,7 @@ longer needed.
 - [ ] **git-lfs forced `x/net`/`x/crypto`/`klauspost/compress` bump (`gitlfs` stage in [`Dockerfile`](Dockerfile)).**
   `GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` / `GO_KLAUSPOST_COMPRESS_VERSION`
   are force-`go get`'d because the git-lfs source tag still pins vulnerable
-  versions (re-checked 2026-12-14: git-lfs `v3.8.1` is still the latest tag). Pins raised 2026-12-09 to `x/net v0.64.0` (`GO-2026-6612`,
+  versions (re-checked 2026-12-21: git-lfs `v3.8.1` is still the latest tag; current pins also clear the new `x/net` `GO-2026-7051`/`7052` High, fixed in `v0.64.0`). Pins raised 2026-12-09 to `x/net v0.64.0` (`GO-2026-6612`,
   `GO-2026-6860`), `x/crypto v0.60.0`, and `klauspost/compress v1.20.5`
   (`GO-2026-6865`, new pin); git-lfs `v3.8.1` itself pins `x/net v0.57.0` /
   `klauspost/compress v1.19.1`. Once a git-lfs release pins fixed versions
@@ -22,16 +22,16 @@ longer needed.
 - [ ] **helm release floor (`HELM_VERSION` in [`Dockerfile`](Dockerfile), default `3.22.2`).**
   Pulled from `get.helm.sh` because the buildkite apt repo lags. Staying on
   helm 3.x by choice (avoids helm 4 breaking changes). On bump, confirm the new
-  version's `go.mod` still has `x/net >= v0.60.0` (`GO-2026-6612`) /
+  version's `go.mod` still has `x/net >= v0.60.0` (`GO-2026-6612`; `>= v0.64.0` also clears the High `GO-2026-7051`/`7052`) /
   `x/crypto >= v0.57.0`.
 
-- [ ] **Prebuilt-binary Criticals with no upstream fix yet (re-checked 2026-12-14) — all
+- [ ] **Prebuilt-binary Criticals with no upstream fix yet (re-checked 2026-12-21) — all
   ignored in [`.grype.yaml`](.grype.yaml), location-scoped per binary.** Every
   affected tool was already on its latest release when checked. Drop each rule
   (and its README row) once the named upstream ships the fix:
   - `GO-2026-6612` (`x/net` < `v0.60.0`), `-dind` image only: **runc** 1.5.3
     (`v0.55.0`) from `containerd.io` 2.4.3 — still the newest package in
-    Docker's noble apt repo (upstream runc v1.6.0 exists but isn't packaged yet).
+    Docker's noble apt repo (upstream runc v1.6.1 exists but isn't packaged yet).
     **Check:** `apt-cache policy containerd.io` inside the `-dind` image, then rescan.
   - Go stdlib `CVE-2026-78663` / `GO-2026-6604` / `GO-2026-6612` (fixed in
     go`1.26.9`/`1.27.2`): **crane** v0.22.1 (go1.26.6).
