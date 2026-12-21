@@ -13,7 +13,7 @@ How to upgrade the components baked into this image. Two categories:
 
 | Component                    | Where                                                                                                            | Default                    |
 |------------------------------|------------------------------------------------------------------------------------------------------------------|----------------------------|
-| GitHub Actions runner        | `GH_RUNNER_VERSION` in [`Dockerfile`](Dockerfile)                                                                | `2.339.0`                  |
+| GitHub Actions runner        | `GH_RUNNER_VERSION` in [`Dockerfile`](Dockerfile)                                                                | `2.339.1`                  |
 | git-lfs                      | `GIT_LFS_VERSION` in [`Dockerfile`](Dockerfile) (`gitlfs` stage)                                                 | `3.8.1`                    |
 | git-lfs forced Go modules    | `GO_X_NET_VERSION` / `GO_X_CRYPTO_VERSION` / `GO_KLAUSPOST_COMPRESS_VERSION` in [`Dockerfile`](Dockerfile) (`gitlfs` stage) | `v0.64.0` / `v0.60.0` / `v1.20.5` |
 | helm                         | `HELM_VERSION` in [`Dockerfile`](Dockerfile)                                                                     | `3.22.2`                   |
